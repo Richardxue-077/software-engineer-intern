@@ -43,3 +43,15 @@ def onboarding_max_attempts() -> int:
 
 def onboarding_backoff() -> float:
     return float(os.environ.get("ONBOARDING_BACKOFF_SECONDS", "0.3"))
+
+
+def partner_api_key() -> str:
+    return os.environ.get("PARTNER_API_KEY", "")
+
+
+def partner_rate_limit() -> int:
+    return int(os.environ.get("PARTNER_RATE_LIMIT", "30"))
+
+
+def partner_rate_window() -> float:
+    return float(os.environ.get("PARTNER_RATE_WINDOW_SECONDS", "60"))

@@ -86,4 +86,8 @@ An AI assistant drafted the application and the deployment files in one working 
 
 `docker compose up --build`, `bash scripts/smoke_test.sh`, `bash scripts/backup.sh`, and a restore from the newest backup were run on this machine. Smoke finished with `smoke ok DLV-0001 cases 38`. Nginx returned the OCR parse body for `POST /ocr/parse` and `413` for an 11MB upload.
 
-The GitHub Actions workflow has not run, because this checkout is not pushed yet. With another day I would push the branch and confirm that workflow's test job and `docker compose build` both pass.
+The GitHub Actions workflow passed for commit `649da37` on run [47617514814](https://github.com/Richardxue-077/software-engineer-intern/actions/runs/47617514814): `pytest` and `docker compose build` both succeeded.
+
+## 6. External partner API
+
+A partner that only needs batch progress and the approved export should not receive a credential that can import applications, approve cases, or start OCR. `/external` is a separate router. It checks `X-API-Key` before the handler runs, and the comparison uses SHA-256 digests so a wrong-length guess is still rejected with 401. The status response has counts and export ids, not applicant rows. The CSV is available only at the download URL for that batch. A window of 30 requests per 60 seconds returns 429, which limits key guessing and a retry loop from occupying the API. `PARTNER_API_KEY=change-me` in `.env.example` is a placeholder and has to be replaced before the stack is shared.

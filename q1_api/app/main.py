@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app import db, delivery, ocr
+from app import db, delivery, ocr, partner
 from app.state import InvalidTransition, next_status
 from app.validation import CsvFormatError, parse_csv
 
@@ -27,6 +27,7 @@ async def lifespan(_app: FastAPI):
 
 
 app = FastAPI(title="Securities Account Identity Verification", lifespan=lifespan)
+app.include_router(partner.router)
 
 
 class ReviewIn(BaseModel):

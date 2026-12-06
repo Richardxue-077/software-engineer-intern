@@ -367,6 +367,24 @@ def undelivered_exports(batch_id: str) -> list[dict]:
     return [dict(row) for row in rows]
 
 
+def list_exports(batch_id: str) -> list[dict]:
+    with connect() as conn:
+        rows = conn.execute(
+            """
+            SELECT id, filename, sha256, created_at
+            FROM exports WHERE batch_id = ? ORDER BY created_at
+            """,
+            (batch_id,),
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def get_export(export_id: str) -> dict | None:
+    with connect() as conn:
+        row = conn.execute("SELECT * FROM exports WHERE id = ?", (export_id,)).fetchone()
+    return dict(row) if row else None
+
+
 def save_receipt(export_id: str, receipt: dict) -> None:
     import json
 
