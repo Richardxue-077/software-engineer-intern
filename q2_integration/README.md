@@ -21,6 +21,20 @@ cd q1_api
 uvicorn app.main:app --reload
 ```
 
-Configure the API to use `http://localhost:9100/ocr/parse` and `http://localhost:9200/ingest`. Document the API configuration method after implementation.
+Configure the API with environment variables. The defaults point at the local mocks:
+
+| Variable | Default | Purpose |
+|---|---|---|
+| `OCR_URL` | `http://127.0.0.1:9100/ocr/parse` | OCR parse endpoint |
+| `ONBOARDING_URL` | `http://127.0.0.1:9200/ingest` | Account-opening ingestion endpoint |
+| `OCR_TIMEOUT_SECONDS` | `2` | Per-attempt OCR timeout. A hang (default 600s) becomes a retry. |
+| `OCR_MAX_ATTEMPTS` | `8` | Bound on OCR attempts for one case |
+| `OCR_BACKOFF_SECONDS` | `0.2` | Base delay; each retry doubles it |
+| `ONBOARDING_TIMEOUT_SECONDS` | `5` | Per-attempt delivery timeout. A lost receipt (default 120s) is retried with the same key. |
+| `ONBOARDING_MAX_ATTEMPTS` | `6` | Bound on delivery attempts for one export |
+| `ONBOARDING_BACKOFF_SECONDS` | `0.3` | Base delay for a delivery retry |
+| `DATABASE_PATH` | `q1_api/var/app.db` | SQLite file |
+
+Inside Compose these are set in `q3_deploy/.env` so the API reaches `mock_ocr` and `mock_onboarding` by service name.
 
 Verify one batch through import, background OCR, both review stages, export, and submission to the account-opening service. Record retry and recovery evidence in [REFLECTION.md](../REFLECTION.md).

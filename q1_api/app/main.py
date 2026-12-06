@@ -11,7 +11,7 @@ from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import JSONResponse
 from pydantic import BaseModel
 
-from app import db
+from app import db, delivery, ocr
 from app.state import InvalidTransition, next_status
 from app.validation import CsvFormatError, parse_csv
 
@@ -63,15 +63,30 @@ async def create_batch(
     batch_id = uuid4().hex
     rows = [{**row, "id": uuid4().hex} for row in accepted]
     db.insert_batch(batch_id, source_name, rows, rejected)
-    return db.batch_view(batch_id)
+    return _view(batch_id)
 
 
 @app.get("/api/batches/{batch_id}")
 def get_batch(batch_id: str):
-    view = db.batch_view(batch_id)
+    view = _view(batch_id)
     if view is None:
         raise HTTPException(status_code=404, detail="batch not found")
     return view
+
+
+@app.post("/api/batches/{batch_id}/process")
+def process_batch(batch_id: str):
+    if db.batch_view(batch_id) is None:
+        raise HTTPException(status_code=404, detail="batch not found")
+    ocr.start(batch_id)
+    return _view(batch_id)
+
+
+@app.post("/api/batches/{batch_id}/export")
+def export_batch(batch_id: str):
+    if db.batch_view(batch_id) is None:
+        raise HTTPException(status_code=404, detail="batch not found")
+    return delivery.export_batch(batch_id)
 
 
 @app.get("/api/batches/{batch_id}/cases")
@@ -114,6 +129,14 @@ def review_case(case_id: str, body: ReviewIn):
     if not saved:
         raise HTTPException(status_code=409, detail="the case changed before this decision was saved")
     return db.get_case(case_id)
+
+
+def _view(batch_id: str) -> dict | None:
+    view = db.batch_view(batch_id)
+    if view is None:
+        return None
+    view["processing"] = ocr.is_running(batch_id)
+    return view
 
 
 async def _read_csv(file: UploadFile | None, path: str | None) -> tuple[str, str]:
