@@ -1,21 +1,17 @@
 # AI interaction record
 
-Record interactions that influenced architecture, implementation decisions, or generated code. Include prompt excerpts, conversation links, or exported records. Routine lookups do not require entries.
-
-Complete one entry per relevant interaction using the template below. Replace bracketed prompts and add entries as needed. If AI did not materially influence the code, state that and remove the blank entry.
-
-## Interaction 1: [Topic]
+## Interaction 1: Service draft
 
 | Field | Description |
 |---|---|
-| Tool or model | [Name of the AI tool or model used] |
-| Prompt or record | [Prompt summary, excerpt, conversation link, or export path] |
-| Affected files | [Files or modules influenced by the interaction] |
+| Tool or model | Cursor, Grok |
+| Prompt or record | One working session that implemented the take-home from this repository's README: batch import, the review state machine, OCR retries, export delivery, and the Compose files. |
+| Affected files | `q1_api/app/`, `q1_api/tests/`, `q3_deploy/`, `REFLECTION.md` |
 
 ### Adopted output
 
-[Describe the suggestion or generated code included in the implementation.]
+The application modules, the pytest suite, the Compose and nginx configuration, `scripts/backup.sh`, `scripts/smoke_test.sh`, and the runbook.
 
 ### Changes and rejected output
 
-[Describe what you changed or rejected and explain why. Enter `None` if applicable.]
+The mock servers and `data/account_applications.csv` were left unchanged. Timeouts were set from measured parse times (successful OCR under 0.06s, hang delay 600s), not from a generic retry example. The idempotency key is the SHA-256 of the export bytes.

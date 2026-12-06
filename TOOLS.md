@@ -1,10 +1,8 @@
 # Tool usage record
 
-Complete the table before submission. Include AI assistants, search engines, documentation sources, and open-source code that influenced the implementation. Replace the example rows and add rows as needed.
-
 | Tool or source | Use | Files materially influenced |
 |---|---|---|
-| [AI assistant name] | [Task and contribution] | [File paths] |
-| [Documentation, search engine, or open-source source] | [Information or code used] | [File paths, or `Not applicable`] |
+| Cursor, Grok | Drafted the service, tests, and deployment files from the repository README and the two mock contracts. | `q1_api/app/`, `q1_api/tests/`, `q3_deploy/` |
+| Mock OCR and account-opening contracts in this repository | Request shape, failure behavior, and debug endpoints used to set timeouts, retries, and the idempotency key. | `q1_api/app/ocr.py`, `q1_api/app/delivery.py` |
 
 Record AI interactions that influenced design or generated code in [AI_LOG.md](AI_LOG.md).
