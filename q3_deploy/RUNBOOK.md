@@ -31,7 +31,7 @@ Add `-f` to follow. OCR lines are logged by `app.ocr` with `case_ref` and `resul
 ```bash
 docker compose run --rm --no-deps -v "./backups:/backups:ro" api python -c "
 import os, sqlite3
-src = sqlite3.connect('/backups/app-20261206T120000.db')
+src = sqlite3.connect('file:/backups/app-20261206T120000.db?mode=ro&immutable=1', uri=True)
 dst = sqlite3.connect(os.environ['DATABASE_PATH'])
 with dst:
     src.backup(dst)

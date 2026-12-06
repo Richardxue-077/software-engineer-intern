@@ -24,7 +24,7 @@ Account-opening delivery uses a 5s timeout, 6 attempts, and a 0.3s backoff that 
 
 ## 3. Verification evidence
 
-Commands below were run on the host against `mock_ocr/server.py`, `mock_onboarding/server.py`, and `uvicorn app.main:app`. Docker is not installed on this machine, so `docker compose up` was not part of this run. See section 5.
+The OCR rate sample and the killed-worker run below used the mock processes directly. The nginx smoke test, backup, and restore were run later with `docker compose` and are included in the delivery and backup sections.
 
 ### OCR recovery
 
@@ -59,27 +59,24 @@ deliveries_before_api 1
 
 `GET /debug/deliveries` had one row. The retry did not add a second ingestion, and the stored hash is the first body, not the different bytes sent on the retry.
 
-One export from the API, after both review stages on a single `ocr_done` case:
-
-```text
-idempotency_key = a57789c3e431bf514e0f627a35b8f8f37f6482d1d4c7ef376275f0e9a513af38
-delivery.sha256 = a57789c3e431bf514e0f627a35b8f8f37f6482d1d4c7ef376275f0e9a513af38
-delivery.delivery_id = DLV-0001
-GET /debug/deliveries length = 1, attempts = 1
-```
+The same thing happened through nginx. `bash scripts/smoke_test.sh` approved all 38 `ocr_done` cases and exported them. The receipt was `deduplicated: true` with `attempts: 2`, and `GET http://localhost:9200/debug/deliveries` still contained one row. The key and the stored hash were both `f04754297b29a33b002a820a1591b49b24001a7ff14f9a6b4e83422c86b80ae8`. Final counts: `exported` 38, `ocr_failed` 5.
 
 ### Backup retention
 
-`sqlite3.Connection.backup` was run against the database while the API process was still serving. The copy contained 43 case rows (the accepted rows of the sample).
-
-The retention step used by `scripts/backup.sh` (keep the seven newest `app-*.db` files), with eight files present:
+`bash scripts/backup.sh` was run eight times while `docker compose` was up. Each run wrote a timestamped file with `sqlite3.Connection.backup` inside the API container and copied it to `q3_deploy/backups/`. After the seventh run the directory held seven files, including `app-20261206T141634.db`. The eighth run removed that oldest file:
 
 ```text
-backup_before 8 ['app-20261200T000000.db', 'app-20261201T000001.db', 'app-20261202T000002.db', 'app-20261203T000003.db', 'app-20261204T000004.db', 'app-20261205T000005.db', 'app-20261206T000006.db', 'app-20261207T000007.db']
-backup_after 7 ['app-20261201T000001.db', 'app-20261202T000002.db', 'app-20261203T000003.db', 'app-20261204T000004.db', 'app-20261205T000005.db', 'app-20261206T000006.db', 'app-20261207T000007.db']
+kept 7
+app-20261206T141639.db
+app-20261206T141644.db
+app-20261206T141649.db
+app-20261206T141654.db
+app-20261206T141659.db
+app-20261206T141703.db
+app-20261206T141708.db
 ```
 
-The oldest file was removed.
+The API was then stopped and `app-20261206T141708.db` was restored with the command in the runbook. After `docker compose start api`, `GET /api/ready` returned `{"status":"ready"}` and batch `057702e01c944d23979f1b1777954976` was back: 43 accepted, 38 exported, 5 `ocr_failed`. The backup file has to be opened with `mode=ro&immutable=1` because the runbook mounts `backups/` read-only, and SQLite otherwise tries to create a journal beside the file.
 
 ## 4. AI-generated code requiring further review
 
@@ -87,6 +84,6 @@ An AI assistant drafted the application and the deployment files in one working 
 
 ## 5. Incomplete work and next steps
 
-`docker compose up --build` and `bash scripts/smoke_test.sh` were not executed here: Docker is not installed on this machine. The batch path those scripts drive (upload, OCR, both reviews, export, one delivery) was run against local processes instead. Backup retention was run on a directory of timestamped files with the same seven-file rule as `scripts/backup.sh`, not via `docker compose exec`.
+`docker compose up --build`, `bash scripts/smoke_test.sh`, `bash scripts/backup.sh`, and a restore from the newest backup were run on this machine. Smoke finished with `smoke ok DLV-0001 cases 38`. Nginx returned the OCR parse body for `POST /ocr/parse` and `413` for an 11MB upload.
 
-With another day I would install Docker, run the smoke test through nginx on port 8080, and confirm a restore from `backups/` brings the same batch back after `docker compose stop api`.
+The GitHub Actions workflow has not run, because this checkout is not pushed yet. With another day I would push the branch and confirm that workflow's test job and `docker compose build` both pass.

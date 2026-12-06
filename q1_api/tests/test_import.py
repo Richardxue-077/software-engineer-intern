@@ -43,6 +43,16 @@ def test_invalid_row_is_a_rejection_not_a_server_error(client):
     assert [item["row"] for item in body["rejections"]] == [3, 4, 5]
 
 
+def test_oversized_field_returns_400(client):
+    text = (
+        "case_ref,applicant_name,id_number,dob,issue_date,image_ref\n"
+        "APPL-BIG,Ada,TEST-ID-1,1990-01-01,2020-01-01," + ("x" * 200000) + "\n"
+    )
+    response = upload(client, text)
+    assert response.status_code == 400
+    assert "could not be parsed" in response.json()["detail"]
+
+
 def test_missing_columns_return_400(client):
     response = upload(client, "case_ref,applicant_name\nA,B\n")
     assert response.status_code == 400

@@ -30,9 +30,9 @@ for old in files[7:]:
     old.unlink()
 "
 
-if command -v python3 >/dev/null 2>&1; then
+if python3 -c "import pathlib" >/dev/null 2>&1; then
   HOST_PY=(python3)
-elif command -v py >/dev/null 2>&1; then
+elif py -3 -c "import pathlib" >/dev/null 2>&1; then
   HOST_PY=(py -3)
 else
   HOST_PY=(python)

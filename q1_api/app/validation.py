@@ -29,7 +29,11 @@ def parse_csv(text: str) -> tuple[list[dict], list[dict]]:
     accepted: list[dict] = []
     rejected: list[dict] = []
     seen: dict[str, int] = {}
-    for line_number, raw in enumerate(reader, start=2):
+    try:
+        rows = list(enumerate(reader, start=2))
+    except csv.Error as exc:
+        raise CsvFormatError(f"CSV could not be parsed: {exc}") from exc
+    for line_number, raw in rows:
         row = {column: (raw.get(column) or "").strip() for column in COLUMNS}
         reason = _row_error(row, seen)
         if reason:
