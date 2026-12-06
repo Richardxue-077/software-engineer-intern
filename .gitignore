@@ -1,0 +1,13 @@
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+q1_api/var/
+*.db
+*.db-wal
+*.db-shm
+q3_deploy/.env
+q3_deploy/backups/
+_measure.py
+_interrupt.py
+_measure_out/
